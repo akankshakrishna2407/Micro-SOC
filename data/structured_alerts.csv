@@ -1,0 +1,7 @@
+alert_id,source_ip,timestamp,threat_type,severity,description,detection_source,anomaly_score,status
+MSOC-0001,192.168.1.10,2026-11-27 10:00:00,Brute Force Attack,High,15 failed login attempts detected,Rule-Based,,New
+MSOC-0002,192.168.1.13,2026-11-27 10:03:00,Brute Force Attack,High,12 failed login attempts detected,Rule-Based,,New
+MSOC-0003,192.168.1.15,2026-11-27 10:05:00,Web Attack,High,Suspicious web activity detected,Rule-Based,,New
+MSOC-0004,192.168.1.17,2026-11-27 10:07:00,Unusual Network Traffic,Medium,Unusual network traffic pattern detected,Rule-Based,,New
+MSOC-0005,192.168.1.15,2026-11-27 10:05:00,ML Anomaly,Medium,Unusual activity identified by Isolation Forest,Machine Learning,0.042218762802032406,New
+MSOC-0006,192.168.1.17,2026-11-27 10:07:00,ML Anomaly,Medium,Unusual activity identified by Isolation Forest,Machine Learning,0.11345848658082269,New

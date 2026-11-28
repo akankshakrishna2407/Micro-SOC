@@ -1,0 +1,5 @@
+source_ip,threat_type,severity,description,timestamp
+192.168.1.10,Brute Force Attack,High,15 failed login attempts detected,2026-11-27 10:00:00
+192.168.1.13,Brute Force Attack,High,12 failed login attempts detected,2026-11-27 10:03:00
+192.168.1.15,Web Attack,High,Suspicious web activity detected,2026-11-27 10:05:00
+192.168.1.17,Unusual Network Traffic,Medium,Unusual network traffic pattern detected,2026-11-27 10:07:00
