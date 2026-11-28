@@ -1,0 +1,10 @@
+
+pandas
+numpy
+scikit-learn
+streamlit
+langgraph
+langchain
+langchain-google-genai
+python-dotenv
+tensorflow
