@@ -3,15 +3,12 @@
 """
 Simulated incident response module for MicroSOC.
 
-This module generates recommended actions for security alerts.
-It does NOT perform real actions on the system.
+Generates recommended actions for security alerts.
+No real system actions are performed.
 """
 
 
 def get_recommendation(attack_type, severity):
-    """
-    Return a recommended action based on attack type and severity.
-    """
 
     attack_type = str(attack_type).strip().lower()
     severity = str(severity).strip().capitalize()
@@ -65,14 +62,6 @@ def get_recommendation(attack_type, severity):
 
 
 def generate_response(alert):
-    """
-    Generate a simulated response for an alert.
-
-    Accepts either an Alert object or a dictionary.
-
-    Returns a dictionary containing the recommended action
-    and simulated response status.
-    """
 
     if hasattr(alert, "to_dict"):
         alert = alert.to_dict()
@@ -108,11 +97,6 @@ def generate_response(alert):
 
 
 def process_alert(alert):
-    """
-    Generate a response and update the alert object/dictionary.
-
-    This function does not execute any real response action.
-    """
 
     result = generate_response(alert)
 
@@ -123,5 +107,8 @@ def process_alert(alert):
 
     updated_alert["recommended_action"] = result["recommended_action"]
     updated_alert["response_status"] = result["response_status"]
+
+    # Use the existing status field from Alert/database schema.
+    updated_alert["status"] = "Response Recommended"
 
     return updated_alert

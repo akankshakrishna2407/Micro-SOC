@@ -135,14 +135,26 @@ def get_alerts_by_severity(severity):
     return rows
 
 
-def update_alert_status(alert_id, status):
+def update_alert_response(
+    alert_id,
+    recommended_action,
+    status="Response Recommended"
+):
+    """
+    Update both recommended action and status of an alert.
+    """
 
     conn = get_connection()
 
-    cursor = conn.execute(
-        "UPDATE alerts SET status = ? WHERE alert_id = ?",
-        (status, alert_id)
-    )
+    cursor = conn.execute("""
+        UPDATE alerts
+        SET recommended_action = ?, status = ?
+        WHERE alert_id = ?
+    """, (
+        recommended_action,
+        status,
+        alert_id
+    ))
 
     conn.commit()
 
@@ -151,3 +163,27 @@ def update_alert_status(alert_id, status):
     conn.close()
 
     return updated
+
+def update_alert_status(alert_id, status):
+    """
+    Update the status of an existing alert.
+    """
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE alerts
+            SET status = ?
+            WHERE alert_id = ?
+        """, (
+            status,
+            alert_id
+        ))
+
+        conn.commit()
+
+        return cursor.rowcount > 0
+
+    finally:
+        conn.close()
