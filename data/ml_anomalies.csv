@@ -1,0 +1,11 @@
+timestamp,source_ip,event_type,message,anomaly_status,anomaly_score
+2026-11-27 10:00:00,192.168.1.10,login,Failed login attempts,Normal,-0.010554690700508074
+2026-11-27 10:01:00,192.168.1.11,login,Successful login,Normal,-0.09559410907641092
+2026-11-27 10:02:00,192.168.1.12,http,Normal web request,Normal,-0.09414728599749211
+2026-11-27 10:03:00,192.168.1.13,login,Failed login attempts,Normal,-0.05098663001921239
+2026-11-27 10:04:00,192.168.1.14,http,Suspicious SQL input pattern,Normal,-0.03262435583827861
+2026-11-27 10:05:00,192.168.1.15,http,Suspicious script input pattern,Anomaly,0.042218762802032406
+2026-11-27 10:06:00,192.168.1.16,login,Successful login,Normal,-0.09559410907641092
+2026-11-27 10:07:00,192.168.1.17,network,Unusually high traffic volume,Anomaly,0.11345848658082269
+2026-11-27 10:08:00,192.168.1.18,login,Failed login attempts,Normal,-0.05585557736849933
+2026-11-27 10:09:00,192.168.1.19,http,Normal web request,Normal,-0.09414728599749211
