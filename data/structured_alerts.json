@@ -1,0 +1,68 @@
+[
+  {
+    "alert_id":"MSOC-0001",
+    "source_ip":"192.168.1.10",
+    "timestamp":"2026-11-27T10:00:00.000",
+    "threat_type":"Brute Force Attack",
+    "severity":"High",
+    "description":"15 failed login attempts detected",
+    "detection_source":"Rule-Based",
+    "anomaly_score":null,
+    "status":"New"
+  },
+  {
+    "alert_id":"MSOC-0002",
+    "source_ip":"192.168.1.13",
+    "timestamp":"2026-11-27T10:03:00.000",
+    "threat_type":"Brute Force Attack",
+    "severity":"High",
+    "description":"12 failed login attempts detected",
+    "detection_source":"Rule-Based",
+    "anomaly_score":null,
+    "status":"New"
+  },
+  {
+    "alert_id":"MSOC-0003",
+    "source_ip":"192.168.1.15",
+    "timestamp":"2026-11-27T10:05:00.000",
+    "threat_type":"Web Attack",
+    "severity":"High",
+    "description":"Suspicious web activity detected",
+    "detection_source":"Rule-Based",
+    "anomaly_score":null,
+    "status":"New"
+  },
+  {
+    "alert_id":"MSOC-0004",
+    "source_ip":"192.168.1.17",
+    "timestamp":"2026-11-27T10:07:00.000",
+    "threat_type":"Unusual Network Traffic",
+    "severity":"Medium",
+    "description":"Unusual network traffic pattern detected",
+    "detection_source":"Rule-Based",
+    "anomaly_score":null,
+    "status":"New"
+  },
+  {
+    "alert_id":"MSOC-0005",
+    "source_ip":"192.168.1.15",
+    "timestamp":"2026-11-27T10:05:00.000",
+    "threat_type":"ML Anomaly",
+    "severity":"Medium",
+    "description":"Unusual activity identified by Isolation Forest",
+    "detection_source":"Machine Learning",
+    "anomaly_score":0.0422187628,
+    "status":"New"
+  },
+  {
+    "alert_id":"MSOC-0006",
+    "source_ip":"192.168.1.17",
+    "timestamp":"2026-11-27T10:07:00.000",
+    "threat_type":"ML Anomaly",
+    "severity":"Medium",
+    "description":"Unusual activity identified by Isolation Forest",
+    "detection_source":"Machine Learning",
+    "anomaly_score":0.1134584866,
+    "status":"New"
+  }
+]

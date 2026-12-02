@@ -1,0 +1,12 @@
+
+timestamp,source_ip,event_type,message,failed_attempts
+2026-11-27 10:00:00,192.168.1.10,login,Failed login attempts,15
+2026-11-27 10:01:00,192.168.1.11,login,Successful login,0
+2026-11-27 10:02:00,192.168.1.12,http,Normal web request,0
+2026-11-27 10:03:00,192.168.1.13,login,Failed login attempts,12
+2026-11-27 10:04:00,192.168.1.14,http,Suspicious SQL input pattern,0
+2026-11-27 10:05:00,192.168.1.15,http,Suspicious script input pattern,0
+2026-11-27 10:06:00,192.168.1.16,login,Successful login,0
+2026-11-27 10:07:00,192.168.1.17,network,Unusually high traffic volume,0
+2026-11-27 10:08:00,192.168.1.18,login,Failed login attempts,2
+2026-11-27 10:09:00,192.168.1.19,http,Normal web request,0
