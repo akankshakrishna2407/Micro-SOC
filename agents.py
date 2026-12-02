@@ -1,5 +1,5 @@
+
 import json
-import os
 from typing import TypedDict
 
 from dotenv import load_dotenv
@@ -17,53 +17,63 @@ class AgentState(TypedDict):
     status: str
 
 
+# Real Gemini AI configuration
 llm = ChatGoogleGenerativeAI(
-    model= "gemini-3.8-flash",
-    temperature=0
+    model="gemini-3.5-flash-lite",
+    temperature=0,
+    timeout=20,
+    max_retries=1
 )
 
+
 def investigate_alert(state: AgentState):
+
     alert = state["alert"]
 
     prompt = f"""
-    You are a cybersecurity investigation assistant for MicroSOC.
+You are a cybersecurity investigation assistant for MicroSOC.
 
-    Analyze this security alert using only the evidence provided.
+Analyze this security alert using only the evidence provided.
 
-    Alert:
-    {json.dumps(alert, indent=2)}
+Alert:
+{json.dumps(alert, indent=2)}
 
-    Return a JSON object containing exactly these keys:
-    investigation, severity, recommendation.
+Return a valid JSON object containing exactly these keys:
+investigation, severity, recommendation.
 
-    severity must be one of:
-    Low, Medium, High, Critical.
-    """
+severity must be one of:
+Low, Medium, High, Critical.
 
+Do not invent evidence.
+"""
+
+    # Call real Gemini AI
     response = llm.invoke(prompt)
+
     content = response.content
 
-    # Convert Gemini's content into plain text
+    # Convert Gemini response into plain text
     if isinstance(content, list):
         text_parts = []
 
         for item in content:
             if isinstance(item, str):
                 text_parts.append(item)
+
             elif isinstance(item, dict) and "text" in item:
                 text_parts.append(item["text"])
+
             elif hasattr(item, "text"):
                 text_parts.append(item.text)
 
         content = "\n".join(text_parts)
 
-    # Ensure content is a string
     if not isinstance(content, str):
-        raise TypeError(f"Unexpected Gemini response type: {type(content)}")
+        raise TypeError("Gemini returned an unexpected response format.")
 
     content = content.strip()
 
-    # Remove Markdown fences if present
+    # Remove Markdown code fences if Gemini includes them
     if content.startswith("```"):
         lines = content.splitlines()
         content = "\n".join(
@@ -71,8 +81,16 @@ def investigate_alert(state: AgentState):
             if not line.strip().startswith("```")
         ).strip()
 
-    # Parse the JSON response
+    # Parse actual Gemini JSON response
     result = json.loads(content)
+
+    required_keys = {"investigation", "severity", "recommendation"}
+
+    if not required_keys.issubset(result):
+        raise ValueError("Gemini response is missing required fields.")
+
+    if result["severity"] not in {"Low", "Medium", "High", "Critical"}:
+        raise ValueError("Gemini returned an invalid severity.")
 
     return {
         "investigation": result["investigation"],
@@ -81,6 +99,8 @@ def investigate_alert(state: AgentState):
         "status": "Investigated"
     }
 
+
+# Build LangGraph workflow
 graph_builder = StateGraph(AgentState)
 
 graph_builder.add_node("investigate", investigate_alert)
@@ -92,6 +112,7 @@ agent_graph = graph_builder.compile()
 
 
 def analyze_alert(alert: dict):
+
     initial_state = {
         "alert": alert,
         "investigation": "",

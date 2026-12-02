@@ -7,20 +7,20 @@ and simulated incident response.
 """
 
 from alert_schema import create_alert
+
 from database import (
     initialize_database,
     save_alert,
     get_alert_by_id,
+    update_alert_ai_analysis,
     update_alert_response
 )
+
 from agents import analyze_alert
 from response import process_alert
 
 
 def run_workflow(alert):
-    """
-    Complete workflow for processing one security alert.
-    """
 
     # Step 1: Convert Alert object into dictionary
     if hasattr(alert, "to_dict"):
@@ -41,10 +41,21 @@ def run_workflow(alert):
     if saved_alert is None:
         raise RuntimeError("Alert could not be retrieved from database.")
 
-    # Step 5: AI investigation using LangGraph
+    # Step 5: Real Gemini AI investigation
     ai_result = analyze_alert(saved_alert)
 
-    # Step 6: Use AI-assigned severity for response generation
+    # Step 6: Save actual Gemini results in SQLite
+    ai_saved = update_alert_ai_analysis(
+        alert["alert_id"],
+        ai_result["investigation"],
+        ai_result["severity"],
+        ai_result["recommendation"]
+    )
+
+    if not ai_saved:
+        raise RuntimeError("Could not save AI investigation results.")
+
+    # Step 7: Use AI severity for response generation
     alert_for_response = saved_alert.copy()
 
     allowed_severities = {"Low", "Medium", "High", "Critical"}
@@ -52,10 +63,10 @@ def run_workflow(alert):
     if ai_result["severity"] in allowed_severities:
         alert_for_response["severity"] = ai_result["severity"]
 
-    # Step 7: Generate simulated incident response
+    # Step 8: Generate simulated incident response
     response_result = process_alert(alert_for_response)
 
-    # Step 8: Update database
+    # Step 9: Save recommended response and status
     success = update_alert_response(
         alert["alert_id"],
         response_result["recommended_action"],
@@ -63,12 +74,11 @@ def run_workflow(alert):
     )
 
     if not success:
-        raise RuntimeError("Could not update alert in database.")
+        raise RuntimeError("Could not update alert response.")
 
-    # Step 9: Retrieve final updated alert
+    # Step 10: Retrieve final database record
     final_alert = get_alert_by_id(alert["alert_id"])
 
-    # Step 10: Return complete workflow result
     return {
         "alert": final_alert,
         "investigation": ai_result["investigation"],
