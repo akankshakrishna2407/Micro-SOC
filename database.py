@@ -1,204 +1,189 @@
 
 import sqlite3
+import json
+from pathlib import Path
 
-DB_NAME = "microsoc.db"
+
+DB_PATH = Path(__file__).parent / "microsoc.db"
 
 
 def get_connection():
-    return sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def initialize_database():
-    conn = get_connection()
-    cursor = conn.cursor()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS incidents (
-            incident_id TEXT PRIMARY KEY,
+    conn = get_connection()
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS alerts (
+            alert_id TEXT PRIMARY KEY,
             timestamp TEXT,
             source_ip TEXT,
-            event_type TEXT,
-            description TEXT,
-            evidence TEXT,
-            risk_score INTEGER,
+            destination_ip TEXT,
+            attack_type TEXT,
             severity TEXT,
-            investigation TEXT,
+            confidence REAL,
+            description TEXT,
+            source_port INTEGER,
+            destination_port INTEGER,
+            protocol TEXT,
+            raw_log TEXT,
             recommended_action TEXT,
             status TEXT
         )
     """)
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS responses (
-            response_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            incident_id TEXT,
-            action TEXT,
-            approved TEXT,
-            execution_status TEXT,
-            timestamp TEXT,
-            FOREIGN KEY (incident_id)
-            REFERENCES incidents(incident_id)
-        )
-    """)
-
     conn.commit()
     conn.close()
 
 
-def save_incident(alert):
-    conn = get_connection()
-    cursor = conn.cursor()
+def save_alert(alert):
 
-    cursor.execute("""
-        INSERT OR IGNORE INTO incidents (
-            incident_id,
-            timestamp,
-            source_ip,
-            event_type,
-            description,
-            evidence,
-            risk_score,
-            severity,
-            investigation,
-            recommended_action,
-            status
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    # Accept either an Alert object or a dictionary
+    if hasattr(alert, "to_dict"):
+        alert = alert.to_dict()
+
+    conn = get_connection()
+
+    conn.execute("""
+        INSERT OR IGNORE INTO alerts (
+            alert_id, timestamp, source_ip, destination_ip,
+            attack_type, severity, confidence, description,
+            source_port, destination_port, protocol,
+            raw_log, recommended_action, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        alert.get("incident_id", alert.get("event_id")),
-        alert.get("timestamp"),
-        alert.get("source_ip"),
-        alert.get("event_type"),
-        alert.get("description"),
-        alert.get("evidence"),
-        alert.get("risk_score"),
-        alert.get("severity"),
-        alert.get("investigation", ""),
-        alert.get("recommended_action"),
-        alert.get("status", "Pending")
+        alert["alert_id"],
+        alert["timestamp"],
+        alert["source_ip"],
+        alert["destination_ip"],
+        alert["attack_type"],
+        alert["severity"],
+        alert["confidence"],
+        alert["description"],
+        alert.get("source_port"),
+        alert.get("destination_port"),
+        alert.get("protocol"),
+        json.dumps(alert.get("raw_log", {})),
+        alert.get("recommended_action", "Investigate alert"),
+        alert.get("status", "New")
     ))
 
     conn.commit()
     conn.close()
 
 
-def get_all_incidents():
+def get_all_alerts():
+
     conn = get_connection()
 
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
+    cursor = conn.execute(
+        "SELECT * FROM alerts ORDER BY timestamp DESC"
+    )
 
-    cursor.execute("""
-        SELECT * FROM incidents
-        ORDER BY timestamp DESC
-    """)
+    rows = [dict(row) for row in cursor.fetchall()]
 
-    rows = cursor.fetchall()
     conn.close()
 
-    return [dict(row) for row in rows]
+    for row in rows:
+        row["raw_log"] = json.loads(row["raw_log"] or "{}")
+
+    return rows
 
 
-def get_incident(incident_id):
+def get_alert_by_id(alert_id):
+
     conn = get_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT * FROM incidents
-        WHERE incident_id = ?
-    """, (incident_id,))
+    cursor = conn.execute(
+        "SELECT * FROM alerts WHERE alert_id = ?",
+        (alert_id,)
+    )
 
     row = cursor.fetchone()
+
     conn.close()
 
-    return dict(row) if row else None
+    if row is None:
+        return None
+
+    alert = dict(row)
+    alert["raw_log"] = json.loads(alert["raw_log"] or "{}")
+
+    return alert
 
 
-def update_incident_status(incident_id, status):
+def get_alerts_by_severity(severity):
+
     conn = get_connection()
-    cursor = conn.cursor()
 
-    cursor.execute("""
-        UPDATE incidents
-        SET status = ?
-        WHERE incident_id = ?
-    """, (status, incident_id))
+    cursor = conn.execute(
+        "SELECT * FROM alerts WHERE severity = ? ORDER BY timestamp DESC",
+        (severity,)
+    )
 
-    conn.commit()
+    rows = [dict(row) for row in cursor.fetchall()]
+
     conn.close()
 
+    for row in rows:
+        row["raw_log"] = json.loads(row["raw_log"] or "{}")
 
-def save_response(
-    incident_id,
-    action,
-    approved,
-    execution_status,
-    timestamp
+    return rows
+
+
+def update_alert_response(
+    alert_id,
+    recommended_action,
+    status="Response Recommended"
 ):
-    conn = get_connection()
-    cursor = conn.cursor()
+    """
+    Update both recommended action and status of an alert.
+    """
 
-    cursor.execute("""
-        INSERT INTO responses (
-            incident_id,
-            action,
-            approved,
-            execution_status,
-            timestamp
-        )
-        VALUES (?, ?, ?, ?, ?)
+    conn = get_connection()
+
+    cursor = conn.execute("""
+        UPDATE alerts
+        SET recommended_action = ?, status = ?
+        WHERE alert_id = ?
     """, (
-        incident_id,
-        action,
-        approved,
-        execution_status,
-        timestamp
-    ))
-
-    conn.commit()
-    conn.close()
-
-
-def get_all_responses():
-    conn = get_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT * FROM responses
-        ORDER BY timestamp DESC
-    """)
-
-    rows = cursor.fetchall()
-    conn.close()
-
-    return [dict(row) for row in rows]
-
-
-
-
-def update_incident_fields(
-    incident_id,
-    status,
-    investigation=None,
-    recommended_action=None
-):
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        UPDATE incidents
-        SET status = ?,
-            investigation = COALESCE(?, investigation),
-            recommended_action = COALESCE(?, recommended_action)
-        WHERE incident_id = ?
-    """, (
-        status,
-        investigation,
         recommended_action,
-        incident_id
+        status,
+        alert_id
     ))
 
     conn.commit()
+
+    updated = cursor.rowcount > 0
+
     conn.close()
+
+    return updated
+
+def update_alert_status(alert_id, status):
+    """
+    Update the status of an existing alert.
+    """
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE alerts
+            SET status = ?
+            WHERE alert_id = ?
+        """, (
+            status,
+            alert_id
+        ))
+
+        conn.commit()
+
+        return cursor.rowcount > 0
+
+    finally:
+        conn.close()
