@@ -17,7 +17,7 @@ class AgentState(TypedDict):
     status: str
 
 
-# Real Gemini AI configuration
+# Gemini AI configuration
 llm = ChatGoogleGenerativeAI(
     model="gemini-3.5-flash-lite",
     temperature=0,
@@ -31,23 +31,78 @@ def investigate_alert(state: AgentState):
     alert = state["alert"]
 
     prompt = f"""
-You are a cybersecurity investigation assistant for MicroSOC.
+You are an experienced cybersecurity analyst working for MicroSOC,
+an AI-powered Security Operations Center.
 
-Analyze this security alert using only the evidence provided.
+Your task is to investigate the given security alert and provide
+a useful, specific and actionable security recommendation.
 
-Alert:
+ALERT DATA:
 {json.dumps(alert, indent=2)}
 
-Return a valid JSON object containing exactly these keys:
-investigation, severity, recommendation.
+INSTRUCTIONS:
 
-severity must be one of:
+1. INVESTIGATION:
+- Identify the type of attack or suspicious activity.
+- Explain the evidence found in the raw log.
+- Mention relevant source IP, destination IP, timestamp,
+  failed attempts, ports and protocol wherever available.
+- Clearly mention when information is unknown.
+- Never invent evidence or assume missing information.
+
+2. SEVERITY:
+Choose exactly one severity:
 Low, Medium, High, Critical.
 
-Do not invent evidence.
+Consider the attack type, number of suspicious events,
+confidence score and potential security impact.
+Do not automatically copy the original severity.
+Do not increase severity without supporting evidence.
+
+3. RECOMMENDATION:
+Give a SPECIFIC and ACTIONABLE recommendation based on the alert.
+
+Examples:
+
+For Brute Force Attack:
+- Review authentication logs for repeated failed logins.
+- Check whether the source IP has successfully logged in.
+- Consider temporary IP restriction if the activity is confirmed malicious.
+
+For Unusual Network Traffic:
+- Examine traffic volume and destination details.
+- Monitor the source IP for continued abnormal traffic.
+- Check network logs for possible data exfiltration.
+
+For Port Scanning:
+- Identify targeted ports and affected systems.
+- Review firewall logs for repeated connection attempts.
+
+For Malware:
+- Isolate the affected endpoint if infection is confirmed.
+- Run an approved security scan and inspect related processes.
+
+IMPORTANT:
+- Do not return generic recommendations like "Investigate alert".
+- Recommend only actions relevant to the available evidence.
+- Do not claim that an action has already been performed.
+- Do not claim that an IP has been blocked or a system isolated.
+- If evidence is insufficient, recommend further investigation
+  and monitoring.
+
+OUTPUT FORMAT:
+
+Return ONLY a valid JSON object with exactly these three keys:
+
+{{
+    "investigation": "Detailed investigation findings",
+    "severity": "Low, Medium, High, or Critical",
+    "recommendation": "Specific recommended security actions"
+}}
+
+Do not include Markdown code fences or additional text.
 """
 
-    # Call real Gemini AI
     response = llm.invoke(prompt)
 
     content = response.content
@@ -73,7 +128,7 @@ Do not invent evidence.
 
     content = content.strip()
 
-    # Remove Markdown code fences if Gemini includes them
+    # Remove Markdown code fences if present
     if content.startswith("```"):
         lines = content.splitlines()
         content = "\n".join(
@@ -81,16 +136,25 @@ Do not invent evidence.
             if not line.strip().startswith("```")
         ).strip()
 
-    # Parse actual Gemini JSON response
+    # Parse Gemini JSON response
     result = json.loads(content)
 
-    required_keys = {"investigation", "severity", "recommendation"}
+    required_keys = {
+        "investigation",
+        "severity",
+        "recommendation"
+    }
 
     if not required_keys.issubset(result):
         raise ValueError("Gemini response is missing required fields.")
 
-    if result["severity"] not in {"Low", "Medium", "High", "Critical"}:
+    if result["severity"] not in {
+        "Low", "Medium", "High", "Critical"
+    }:
         raise ValueError("Gemini returned an invalid severity.")
+
+    if not isinstance(result["recommendation"], str):
+        raise ValueError("Invalid recommendation format.")
 
     return {
         "investigation": result["investigation"],

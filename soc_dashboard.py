@@ -1,14 +1,21 @@
 
 import streamlit as st
 
+from ingestion import process_sample_logs
+
 from database import (
     initialize_database,
     get_all_alerts,
     get_alert_by_id,
-    update_alert_status
+    update_alert_status,
+    update_alert_ai_analysis,
+    update_alert_response
 )
 
-# ---------------- PAGE CONFIGURATION ----------------
+
+# =====================================================
+# 1. PAGE CONFIGURATION
+# =====================================================
 
 st.set_page_config(
     page_title="MicroSOC | Threat Command Center",
@@ -17,11 +24,17 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# ---------------- DATABASE INITIALIZATION ----------------
+
+# =====================================================
+# 2. DATABASE INITIALIZATION
+# =====================================================
 
 initialize_database()
 
-# ---------------- CUSTOM CSS ----------------
+
+# =====================================================
+# 3. CUSTOM CSS
+# =====================================================
 
 st.markdown("""
 <style>
@@ -89,12 +102,14 @@ div[data-testid="stMetricValue"] {
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- SIDEBAR ----------------
+
+# =====================================================
+# 4. SIDEBAR
+# =====================================================
 
 with st.sidebar:
 
     st.markdown("## 🛡️ MicroSOC")
-
     st.caption("SECURITY OPERATIONS CENTER")
 
     st.divider()
@@ -113,11 +128,12 @@ with st.sidebar:
     st.divider()
 
     st.markdown("🟢 System Status: Online")
-
     st.caption("AI-Powered Threat Monitoring")
 
 
-# ---------------- MAIN HEADER ----------------
+# =====================================================
+# 5. MAIN HEADER
+# =====================================================
 
 st.markdown(
     '<div class="main-title">THREAT COMMAND CENTER</div>',
@@ -125,21 +141,28 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="subtitle">MicroSOC | Agentic AI-Powered Security Operations Center</div>',
+    '<div class="subtitle">'
+    'MicroSOC | Agentic AI-Powered Security Operations Center'
+    '</div>',
     unsafe_allow_html=True
 )
 
 st.write("")
-
 st.divider()
 
-# ---------------- FETCH ALERTS ----------------
+
+# =====================================================
+# 6. FETCH ALERTS
+# =====================================================
 
 alerts = get_all_alerts()
 
-
 st.caption(f"Total records loaded: {len(alerts)}")
-# ---------------- OVERVIEW PAGE ----------------
+
+
+# =====================================================
+# 7. OVERVIEW PAGE
+# =====================================================
 
 if page == "Overview":
 
@@ -150,7 +173,6 @@ if page == "Overview":
 
     st.caption("Real-time overview of detected security threats")
 
-    # Calculate alert statistics
     total_alerts = len(alerts)
 
     critical_alerts = sum(
@@ -165,10 +187,10 @@ if page == "Overview":
 
     resolved_alerts = sum(
         1 for a in alerts
-        if str(a.get("status", "")).lower() in ["resolved", "closed"]
+        if str(a.get("status", "")).lower()
+        in ["resolved", "closed"]
     )
 
-    # Metric cards
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("Total Alerts", total_alerts)
@@ -178,7 +200,6 @@ if page == "Overview":
 
     st.write("")
 
-    # Charts
     left, right = st.columns(2)
 
     severity_order = ["Low", "Medium", "High", "Critical"]
@@ -186,12 +207,14 @@ if page == "Overview":
     severity_counts = [
         sum(
             1 for a in alerts
-            if str(a.get("severity", "")).lower() == severity.lower()
+            if str(a.get("severity", "")).lower()
+            == severity.lower()
         )
         for severity in severity_order
     ]
 
     with left:
+
         st.markdown("### Severity Distribution")
 
         st.bar_chart(
@@ -206,13 +229,19 @@ if page == "Overview":
     attack_counts = {}
 
     for alert in alerts:
+
         attack = alert.get("attack_type") or "Unknown"
-        attack_counts[attack] = attack_counts.get(attack, 0) + 1
+
+        attack_counts[attack] = (
+            attack_counts.get(attack, 0) + 1
+        )
 
     with right:
+
         st.markdown("### Attack Type Distribution")
 
         if attack_counts:
+
             st.bar_chart(
                 {
                     "Attack Type": list(attack_counts.keys()),
@@ -221,10 +250,10 @@ if page == "Overview":
                 x="Attack Type",
                 y="Count"
             )
+
         else:
             st.info("No attack data available yet.")
 
-    # Recent alerts
     st.divider()
 
     st.markdown("### Recent Security Alerts")
@@ -249,9 +278,12 @@ if page == "Overview":
         )
 
     else:
-        st.info("No alerts found. Your threat feed is currently empty.")
+        st.info("No alerts found.")
 
-# ---------------- THREAT FEED PAGE ----------------
+
+# =====================================================
+# 8. THREAT FEED PAGE
+# =====================================================
 
 if page == "Threat Feed":
 
@@ -263,11 +295,11 @@ if page == "Threat Feed":
     st.caption("Search, inspect, and manage detected security alerts")
 
     if not alerts:
-        st.info("No alerts found in the database yet.")
+
+        st.info("No alerts found in the database.")
 
     else:
 
-        # Search alerts
         search_query = st.text_input(
             "🔍 Search alerts",
             placeholder="Search by IP address, attack type, severity..."
@@ -291,7 +323,6 @@ if page == "Threat Feed":
 
         st.caption(f"{len(filtered_alerts)} alerts found")
 
-        # Alert table
         table_data = [
             {
                 "Alert ID": a.get("alert_id", ""),
@@ -313,7 +344,6 @@ if page == "Threat Feed":
 
         st.divider()
 
-        # Select an alert for detailed inspection
         st.markdown("### Alert Details")
 
         if filtered_alerts:
@@ -359,6 +389,7 @@ if page == "Threat Feed":
                 col1, col2 = st.columns(2)
 
                 with col1:
+
                     st.write("**Source IP**")
                     st.code(selected_alert.get("source_ip", "N/A"))
 
@@ -366,6 +397,7 @@ if page == "Threat Feed":
                     st.write(selected_alert.get("source_port") or "N/A")
 
                 with col2:
+
                     st.write("**Destination IP**")
                     st.code(selected_alert.get("destination_ip", "N/A"))
 
@@ -381,11 +413,10 @@ if page == "Threat Feed":
                 st.write(selected_alert.get("description", "No description"))
 
                 st.markdown("#### Recommended Action")
+
                 st.info(
-                    selected_alert.get(
-                        "recommended_action",
-                        "No recommendation available"
-                    )
+                    selected_alert.get("recommended_action")
+                    or "No recommendation available"
                 )
 
                 with st.expander("View Raw Log"):
@@ -393,7 +424,6 @@ if page == "Threat Feed":
 
                 st.divider()
 
-                # Update incident status
                 st.markdown("#### Update Alert Status")
 
                 current_status = selected_alert.get("status", "New")
@@ -423,15 +453,20 @@ if page == "Threat Feed":
                     )
 
                     if success:
-                        st.success("Alert status updated successfully!")
+
+                        st.success("Alert status updated!")
                         st.rerun()
+
                     else:
                         st.error("Could not update alert status.")
 
         else:
             st.warning("No alerts match your search.")
 
-# ---------------- AI INVESTIGATION PAGE ----------------
+
+# =====================================================
+# 9. AI INVESTIGATION PAGE
+# =====================================================
 
 if page == "AI Investigation":
 
@@ -443,14 +478,20 @@ if page == "AI Investigation":
     st.caption("Gemini-powered analysis of detected security threats")
 
     if not alerts:
+
         st.info("No alerts available for investigation.")
 
     else:
+
         investigated_alerts = [
             a for a in alerts if a.get("investigation")
         ]
 
-        st.metric(
+        col1, col2 = st.columns(2)
+
+        col1.metric("Total Alerts", len(alerts))
+
+        col2.metric(
             "AI Investigated Alerts",
             len(investigated_alerts)
         )
@@ -469,6 +510,7 @@ if page == "AI Investigation":
         )
 
         selected_id = alert_options[selected_label]
+
         selected = get_alert_by_id(selected_id)
 
         if selected:
@@ -502,31 +544,112 @@ if page == "AI Investigation":
             st.markdown("### Gemini AI Investigation")
 
             if selected.get("investigation"):
+
                 st.success("AI Investigation Completed")
                 st.write(selected["investigation"])
+
             else:
+
                 st.warning("This alert has not been investigated yet.")
 
             st.markdown("### AI Recommendation")
 
             if selected.get("ai_recommendation"):
+
                 st.info(selected["ai_recommendation"])
+
             else:
+
                 st.warning("No AI recommendation available.")
 
+            st.divider()
+
+            button_label = (
+                "Re-investigate Alert"
+                if selected.get("investigation")
+                else "Investigate with Gemini AI"
+            )
+
+            if st.button(button_label, use_container_width=True):
+
+                try:
+
+                    with st.spinner(
+                        "Gemini AI is investigating the alert..."
+                    ):
+
+                        from agents import analyze_alert
+
+                        result = analyze_alert(selected)
+
+                       
+
+                        investigation = result["investigation"]
+                        ai_severity = result["severity"]
+                        recommendation = result["recommendation"]
+
+                        # Save AI investigation
+                        saved = update_alert_ai_analysis(
+                            selected_id,
+                            investigation,
+                            ai_severity,
+                            recommendation
+                        )
+
+                        if not saved:
+                            raise RuntimeError(
+                                "Could not save AI investigation to database."
+                            )
+
+                        # Save recommended response action
+                        response_saved = update_alert_response(
+                            selected_id,
+                            recommendation,
+                            "Response Recommended"
+                        )
+
+                        if not response_saved:
+                            raise RuntimeError(
+                                "AI analysis was saved, but response update failed."
+                            )
+
+                        # Verify values saved in database
+                        saved_alert = get_alert_by_id(selected_id)
+
+                        if not saved_alert:
+                            raise RuntimeError(
+                                "Could not retrieve saved alert from database."
+                            )
+
+
+                    st.rerun()
+
+                except Exception as e:
+
+                    st.error(f"AI Investigation failed: {e}")
+
+            
+
+            # Fetch fresh data after investigation
+            latest_alert = get_alert_by_id(selected_id)
+
             st.markdown("### Recommended Response Action")
+
             st.write(
-                selected.get("recommended_action") or "Not available"
+                latest_alert.get("recommended_action")
+                or "Not available"
             )
 
             st.markdown("### Workflow Status")
-            st.write(selected.get("status") or "Unknown")
+
+            st.write(latest_alert.get("status") or "Unknown")
 
             with st.expander("View Original Raw Log"):
-                st.json(selected.get("raw_log", {}))
+                st.json(latest_alert.get("raw_log", {}))
+
 
 # =====================================================
-# 3. THREAT ANALYTICS PAGE
+# 10. THREAT ANALYTICS PAGE
 # =====================================================
 
 if page == "Threat Analytics":
@@ -539,9 +662,11 @@ if page == "Threat Analytics":
     st.caption("Analyze attack patterns and AI severity distribution")
 
     if not alerts:
+
         st.info("No data available for analytics.")
 
     else:
+
         total = len(alerts)
 
         ai_analyzed = sum(
@@ -559,45 +684,67 @@ if page == "Threat Analytics":
         left, right = st.columns(2)
 
         attack_counts = {}
+
         for a in alerts:
+
             attack = a.get("attack_type") or "Unknown"
-            attack_counts[attack] = attack_counts.get(attack, 0) + 1
+
+            attack_counts[attack] = (
+                attack_counts.get(attack, 0) + 1
+            )
 
         with left:
+
             st.markdown("### Attack Type Distribution")
             st.bar_chart(attack_counts)
 
         ai_counts = {}
+
         for a in alerts:
+
             severity = a.get("ai_severity") or "Not analyzed"
-            ai_counts[severity] = ai_counts.get(severity, 0) + 1
+
+            ai_counts[severity] = (
+                ai_counts.get(severity, 0) + 1
+            )
 
         with right:
+
             st.markdown("### AI Severity Distribution")
             st.bar_chart(ai_counts)
 
         status_counts = {}
+
         for a in alerts:
+
             status = a.get("status") or "Unknown"
-            status_counts[status] = status_counts.get(status, 0) + 1
+
+            status_counts[status] = (
+                status_counts.get(status, 0) + 1
+            )
 
         st.markdown("### Alert Status Distribution")
         st.bar_chart(status_counts)
 
         st.markdown("### Threat Summary")
 
-        st.dataframe([
-            {
-                "Attack": a.get("attack_type"),
-                "Original Severity": a.get("severity"),
-                "AI Severity": a.get("ai_severity") or "Not analyzed",
-                "Status": a.get("status")
-            }
-            for a in alerts
-        ], use_container_width=True, hide_index=True)
+        st.dataframe(
+            [
+                {
+                    "Attack": a.get("attack_type"),
+                    "Original Severity": a.get("severity"),
+                    "AI Severity": a.get("ai_severity") or "Not analyzed",
+                    "Status": a.get("status")
+                }
+                for a in alerts
+            ],
+            use_container_width=True,
+            hide_index=True
+        )
+
 
 # =====================================================
-# 5. INCIDENT RESPONSE PAGE
+# 11. INCIDENT RESPONSE PAGE
 # =====================================================
 
 if page == "Incident Response":
@@ -610,15 +757,21 @@ if page == "Incident Response":
     st.caption("Track and manage security incident responses")
 
     if not alerts:
+
         st.info("No incidents available.")
 
     else:
+
         total = len(alerts)
 
         pending = sum(
             1 for a in alerts
             if str(a.get("status", "")).lower()
-            in ["new", "investigating", "response recommended"]
+            in [
+                "new",
+                "investigating",
+                "response recommended"
+            ]
         )
 
         resolved = sum(
@@ -637,17 +790,23 @@ if page == "Incident Response":
 
         st.markdown("### Incident Records")
 
-        st.dataframe([
-            {
-                "Alert ID": a.get("alert_id"),
-                "Attack": a.get("attack_type"),
-                "Severity": a.get("ai_severity") or a.get("severity"),
-                "Source IP": a.get("source_ip"),
-                "Response": a.get("recommended_action"),
-                "Status": a.get("status")
-            }
-            for a in alerts
-        ], use_container_width=True, hide_index=True)
+        st.dataframe(
+            [
+                {
+                    "Alert ID": a.get("alert_id"),
+                    "Attack": a.get("attack_type"),
+                    "Severity": (
+                        a.get("ai_severity") or a.get("severity")
+                    ),
+                    "Source IP": a.get("source_ip"),
+                    "Response": a.get("recommended_action"),
+                    "Status": a.get("status")
+                }
+                for a in alerts
+            ],
+            use_container_width=True,
+            hide_index=True
+        )
 
         st.divider()
 
@@ -667,15 +826,18 @@ if page == "Incident Response":
         )
 
         incident_id = incident_options[selected_label]
+
         incident = get_alert_by_id(incident_id)
 
         if incident:
 
             st.write("**Attack:**", incident.get("attack_type"))
+
             st.write(
                 "**AI Recommendation:**",
                 incident.get("ai_recommendation") or "Not available"
             )
+
             st.write(
                 "**Response Action:**",
                 incident.get("recommended_action") or "Not available"
@@ -709,7 +871,47 @@ if page == "Incident Response":
                 )
 
                 if success:
+
                     st.success("Incident status updated!")
                     st.rerun()
+
                 else:
+
                     st.error("Unable to update incident status.")
+
+
+# =====================================================
+# 12. RUN DETECTION
+# =====================================================
+
+st.divider()
+
+if st.button("▶ Run Detection", use_container_width=True):
+
+    try:
+
+        with st.spinner("Analyzing network logs..."):
+
+            result = process_sample_logs()
+
+        st.success(
+            f"Processed {result['logs_loaded']} logs. "
+            f"New alerts saved: {result['new_alerts']}"
+        )
+
+        st.write(
+            "Generated alerts:",
+            result["generated_alerts"]
+        )
+
+        st.info(
+            f"Rule detections: {result['rule_detections']} | "
+            f"ML detections: {result['ml_detections']}"
+        )
+
+        st.rerun()
+
+    except Exception as e:
+
+        st.error(f"Detection failed: {e}")
+
