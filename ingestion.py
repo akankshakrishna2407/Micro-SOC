@@ -82,7 +82,6 @@ def create_stable_alert_id(alert):
 # MAIN LOG PROCESSING FUNCTION
 # =====================================================
 
-
 def process_sample_logs():
 
     initialize_database()
@@ -169,9 +168,7 @@ def process_sample_logs():
 
         generated.append(alert_dict)
 
-        # STEP 6: SELECT ML ANOMALIES
-
-    ml_detection_count = 0
+    # STEP 6: SELECT ML ANOMALIES
 
     if not ml_results.empty:
 
@@ -201,7 +198,6 @@ def process_sample_logs():
             # Avoid duplicate events detected by rules
 
             if key in rule_keys:
-                print("ML anomaly skipped due to rule overlap:", key)
                 continue
 
             raw_log = original_logs.get(key, {})
@@ -242,16 +238,6 @@ def process_sample_logs():
         for alert in existing_alerts
     }
 
-    print("\n========== DATABASE DEBUG ==========")
-    print("Existing alerts in database:", len(existing_ids))
-    print(
-        "Generated alert IDs:",
-        [alert["alert_id"] for alert in generated]
-    )
-    print("Existing alert IDs:", existing_ids)
-    print("ML detections:", ml_detection_count)
-    print("Total generated alerts:", len(generated))
-
     # STEP 9: SAVE NEW ALERTS
 
     new_alerts = 0
@@ -261,12 +247,8 @@ def process_sample_logs():
 
         alert_id = alert["alert_id"]
 
-        print("\nProcessing alert:", alert_id)
-        print("Attack:", alert["attack_type"])
-
         if alert_id in existing_ids:
 
-            print("SKIPPED: Duplicate alert")
             skipped_alerts += 1
             continue
 
@@ -281,15 +263,14 @@ def process_sample_logs():
                 new_alerts += 1
                 existing_ids.add(alert_id)
 
-                print("SAVED SUCCESSFULLY")
-
             else:
-
-                print("ERROR: Alert not found after saving")
+                raise RuntimeError(
+                    "Alert could not be verified after saving."
+                )
 
         except Exception as error:
 
-            print("DATABASE ERROR:", repr(error))
+            print("Error while saving alert:", error)
             raise
 
     # STEP 10: FINAL SUMMARY
