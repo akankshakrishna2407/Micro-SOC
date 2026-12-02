@@ -3,7 +3,6 @@ import sqlite3
 import json
 from pathlib import Path
 
-
 DB_PATH = Path(__file__).parent / "microsoc.db"
 
 
@@ -14,7 +13,6 @@ def get_connection():
 
 
 def initialize_database():
-
     conn = get_connection()
 
     conn.execute("""
@@ -36,13 +34,28 @@ def initialize_database():
         )
     """)
 
+    existing_columns = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(alerts)").fetchall()
+    }
+
+    new_columns = {
+        "investigation": "TEXT",
+        "ai_severity": "TEXT",
+        "ai_recommendation": "TEXT"
+    }
+
+    for column, data_type in new_columns.items():
+        if column not in existing_columns:
+            conn.execute(
+                f"ALTER TABLE alerts ADD COLUMN {column} {data_type}"
+            )
+
     conn.commit()
     conn.close()
 
 
 def save_alert(alert):
-
-    # Accept either an Alert object or a dictionary
     if hasattr(alert, "to_dict"):
         alert = alert.to_dict()
 
@@ -77,15 +90,11 @@ def save_alert(alert):
 
 
 def get_all_alerts():
-
     conn = get_connection()
-
     cursor = conn.execute(
         "SELECT * FROM alerts ORDER BY timestamp DESC"
     )
-
     rows = [dict(row) for row in cursor.fetchall()]
-
     conn.close()
 
     for row in rows:
@@ -95,16 +104,12 @@ def get_all_alerts():
 
 
 def get_alert_by_id(alert_id):
-
     conn = get_connection()
-
     cursor = conn.execute(
         "SELECT * FROM alerts WHERE alert_id = ?",
         (alert_id,)
     )
-
     row = cursor.fetchone()
-
     conn.close()
 
     if row is None:
@@ -112,21 +117,16 @@ def get_alert_by_id(alert_id):
 
     alert = dict(row)
     alert["raw_log"] = json.loads(alert["raw_log"] or "{}")
-
     return alert
 
 
 def get_alerts_by_severity(severity):
-
     conn = get_connection()
-
     cursor = conn.execute(
         "SELECT * FROM alerts WHERE severity = ? ORDER BY timestamp DESC",
         (severity,)
     )
-
     rows = [dict(row) for row in cursor.fetchall()]
-
     conn.close()
 
     for row in rows:
@@ -135,19 +135,72 @@ def get_alerts_by_severity(severity):
     return rows
 
 
-def update_alert_status(alert_id, status):
-
+def update_alert_ai_analysis(
+    alert_id,
+    investigation,
+    ai_severity,
+    ai_recommendation
+):
     conn = get_connection()
 
-    cursor = conn.execute(
-        "UPDATE alerts SET status = ? WHERE alert_id = ?",
-        (status, alert_id)
-    )
+    try:
+        cursor = conn.execute("""
+            UPDATE alerts
+            SET investigation = ?,
+                ai_severity = ?,
+                ai_recommendation = ?
+            WHERE alert_id = ?
+        """, (
+            investigation,
+            ai_severity,
+            ai_recommendation,
+            alert_id
+        ))
 
-    conn.commit()
+        conn.commit()
+        return cursor.rowcount > 0
 
-    updated = cursor.rowcount > 0
+    finally:
+        conn.close()
 
-    conn.close()
 
-    return updated
+def update_alert_response(
+    alert_id,
+    recommended_action,
+    status="Response Recommended"
+):
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE alerts
+            SET recommended_action = ?, status = ?
+            WHERE alert_id = ?
+        """, (
+            recommended_action,
+            status,
+            alert_id
+        ))
+
+        conn.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        conn.close()
+
+
+def update_alert_status(alert_id, status):
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE alerts
+            SET status = ?
+            WHERE alert_id = ?
+        """, (status, alert_id))
+
+        conn.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        conn.close()
